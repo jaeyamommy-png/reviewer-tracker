@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>체험단 리뷰 관리</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0d12;--surface:#17161e;--surface2:#1f1d28;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.11);
+  --text:#f4f2ff;--text2:#8b87a8;--text3:#4e4a66;
+  --ac:#8b5cf6;--ac2:#7c3aed;--ac3:#a78bfa;
+  --ac-bg:rgba(139,92,246,0.12);--ac-border:rgba(139,92,246,0.25);
+  --radius:16px;--radius-sm:10px;--radius-xs:7px;
+}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(139,92,246,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(139,92,246,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.app{max-width:1280px;margin:0 auto;padding:40px 24px;position:relative;z-index:1}
+
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:36px;flex-wrap:wrap;gap:12px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-mark{width:38px;height:38px;border-radius:12px;background:var(--ac-bg);border:1px solid var(--ac-border);display:flex;align-items:center;justify-content:center;font-size:18px}
+.logo h1{font-size:20px;font-weight:800;letter-spacing:-.5px}
+.logo h1 em{font-style:normal;color:var(--ac3)}
+.header-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+.sync-pill{display:flex;align-items:center;gap:5px;padding:5px 13px;background:var(--surface);border:1px solid var(--border2);border-radius:20px;font-size:11px;color:var(--text2);font-weight:600}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--text3);flex-shrink:0}
+.dot.ok{background:var(--ac3);box-shadow:0 0 6px var(--ac)}
+.dot.err{background:#f87171}
+.dot.spin{background:var(--ac3);animation:pulse .8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+.btn{display:inline-flex;align-items:center;gap:5px;padding:10px 18px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--surface);color:var(--text);font-size:13px;font-family:inherit;cursor:pointer;font-weight:700;transition:all .15s;white-space:nowrap;letter-spacing:-.2px}
+.btn:hover{background:var(--surface2)}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--ac);color:#fff;border-color:transparent}
+.btn-primary:hover{background:var(--ac2);box-shadow:0 4px 20px rgba(139,92,246,0.35);border-color:transparent}
+.btn-sm{padding:8px 14px;font-size:12px;border-radius:var(--radius-xs)}
+.btn-ghost{border-color:transparent;background:transparent;color:var(--text2)}
+.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+.btn-del{border-color:transparent;background:transparent;color:var(--text3);font-size:12px;padding:6px 10px;font-weight:600}
+.btn-del:hover{color:var(--text2);background:var(--surface2)}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:28px}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}}
+.scard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;transition:border-color .2s,transform .2s}
+.scard:hover{border-color:var(--border2);transform:translateY(-1px)}
+.scard .lbl{font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.7px;margin-bottom:7px}
+.scard .val{font-size:26px;font-weight:900;color:var(--text);letter-spacing:-.5px}
+.scard .val.acc{color:var(--ac3);font-size:18px;font-weight:800}
+
+.banner{background:var(--surface);border:1px solid var(--ac-border);border-radius:var(--radius);padding:18px 22px;margin-bottom:24px;display:flex;gap:14px;align-items:flex-start}
+.banner.hidden{display:none}
+.banner-body{flex:1}
+.banner-body strong{display:block;margin-bottom:4px;font-size:14px;color:var(--ac3);font-weight:800}
+.banner-body p{font-size:13px;color:var(--text2);margin-bottom:12px;line-height:1.6}
+.banner-url{display:flex;gap:8px;flex-wrap:wrap}
+.banner-url input{flex:1;min-width:220px;padding:9px 13px;border:1px solid var(--border2);border-radius:var(--radius-xs);font-size:13px;font-family:inherit;background:var(--surface2);color:var(--text);outline:none}
+.banner-url input:focus{border-color:var(--ac)}
+
+.filter-row{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.filter-row input,.filter-row select{padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:13px;font-family:inherit;outline:none;font-weight:500}
+.filter-row input{flex:1;min-width:160px}
+.filter-row input:focus,.filter-row select:focus{border-color:var(--ac)}
+.filter-row select option{background:var(--surface2)}
+
+.tbox{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.tscroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:1000px;font-size:13px}
+thead th{padding:11px 14px;text-align:left;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid var(--border);background:var(--bg);white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:rgba(139,92,246,0.04)}
+tbody td{padding:12px 14px;vertical-align:middle}
+.c-name{font-weight:700;white-space:normal;min-width:130px;line-height:1.55;letter-spacing:-.2px}
+.c-name .sub{display:inline-block;margin-top:3px;font-size:10px;color:var(--ac3);border:1px solid var(--ac-border);border-radius:5px;padding:1px 8px;text-decoration:none;font-weight:700}
+.c-name .sub:hover{background:var(--ac-bg)}
+.c-link a{font-size:11px;color:var(--ac3);border:1px solid var(--ac-border);border-radius:5px;padding:3px 9px;text-decoration:none;font-weight:700}
+.c-link a:hover{background:var(--ac-bg)}
+.c-memo{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text3)}
+.c-muted{color:var(--text2)}
+.c-bold{font-weight:800;letter-spacing:-.2px}
+.c-acc{font-weight:800;color:var(--ac3);letter-spacing:-.2px}
+.c-act{text-align:right;white-space:nowrap}
+.empty td{text-align:center;padding:60px;color:var(--text3);font-size:14px;font-weight:600}
+
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:10px;padding:4px 11px;border-radius:20px;font-weight:700;white-space:nowrap}
+.badge::before{content:'';width:4px;height:4px;border-radius:50%;flex-shrink:0}
+.b-wait{background:rgba(255,255,255,0.05);color:var(--text2);border:1px solid var(--border2)}
+.b-wait::before{background:var(--text3)}
+.b-review{background:var(--ac-bg);color:var(--ac3);border:1px solid var(--ac-border)}
+.b-review::before{background:var(--ac)}
+.b-done{background:var(--ac);color:#fff;border:1px solid transparent}
+.b-done::before{background:rgba(255,255,255,0.7)}
+.b-pb{background:rgba(52,211,153,0.12);color:#6ee7b7;border:1px solid rgba(52,211,153,0.25)}
+.b-pb::before{background:#6ee7b7}
+.b-ret{background:rgba(251,191,36,0.1);color:#fbbf24;border:1px solid rgba(251,191,36,0.25)}
+.b-ret::before{background:#fbbf24}
+.b-retdone{background:rgba(255,255,255,0.04);color:var(--text3);border:1px solid var(--border2)}
+.b-retdone::before{background:var(--text3)}
+
+.overlay{display:none;position:fixed;inset:0;background:rgba(13,13,18,0.88);backdrop-filter:blur(10px);z-index:200;align-items:center;justify-content:center;padding:20px}
+.overlay.on{display:flex;animation:fi .2s ease}
+@keyframes fi{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:30px;width:100%;max-width:500px;max-height:92vh;overflow-y:auto}
+.modal h2{font-size:18px;font-weight:900;margin-bottom:22px;letter-spacing:-.5px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:10px;font-weight:700;color:var(--text3);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+.field input,.field select,.field textarea{width:100%;padding:11px 13px;border:1px solid var(--border2);border-radius:var(--radius-sm);font-size:14px;font-family:inherit;color:var(--text);background:var(--surface2);outline:none;transition:border-color .15s;font-weight:500}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(139,92,246,0.12)}
+.field select option{background:var(--surface2)}
+.field textarea{resize:vertical;min-height:64px;line-height:1.55}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:22px;padding-top:18px;border-top:1px solid var(--border)}
+
+/* 가이드 */
+.steps{list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:14px;margin-bottom:20px}
+.steps li::before{content:counter(s);min-width:26px;height:26px;background:var(--ac);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;margin-top:2px}
+.steps li .st{font-size:13px;line-height:1.7;color:var(--text2)}
+.steps li .st strong{color:var(--ac3);font-weight:700}
+.codebox{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-xs);padding:11px 14px;font-size:11px;font-family:monospace;color:var(--ac3);margin-top:8px;word-break:break-all;line-height:1.6;max-height:110px;overflow-y:auto}
+
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(70px);background:var(--surface2);border:1px solid var(--ac-border);color:var(--ac3);padding:11px 24px;border-radius:20px;font-size:13px;font-weight:700;z-index:400;transition:transform .28s cubic-bezier(.34,1.56,.64,1);pointer-events:none;white-space:nowrap;letter-spacing:-.1px}
+.toast.on{transform:translateX(-50%) translateY(0)}
+
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--surface2);border-radius:2px}
+
+@media(max-width:640px){
+  .app{padding:20px 14px}
+  .r2{grid-template-columns:1fr}
+  .hide-m{display:none}
+  .modal{padding:22px}
+  .logo h1{font-size:17px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="logo-mark">🗒️</div>
+      <h1>체험단 <em>리뷰 관리</em></h1>
+    </div>
+    <div class="header-right">
+      <div class="sync-pill"><span class="dot" id="dot"></span><span id="syncLbl">로컬 저장</span></div>
+      <button class="btn btn-ghost btn-sm hide-m" onclick="openGuide()">🔗 구글 시트 연동</button>
+      <button class="btn btn-ghost btn-sm" onclick="exportCSV()">내보내기</button>
+      <button class="btn btn-primary" onclick="openForm()">+ 추가</button>
+    </div>
+  </header>
+
+  <div class="banner" id="banner">
+    <span style="font-size:22px;margin-top:1px">🔗</span>
+    <div class="banner-body">
+      <strong>구글 시트 연동</strong>
+      <p>Apps Script 웹앱 URL을 입력하면 PC·폰 어디서든 데이터가 동기화돼요. 설정 방법은 우측 상단 버튼을 눌러주세요.</p>
+      <div class="banner-url">
+        <input type="url" id="bannerUrl" placeholder="https://script.google.com/macros/s/.../exec">
+        <button class="btn btn-primary btn-sm" onclick="connectUrl(document.getElementById('bannerUrl').value)">연결</button>
+        <button class="btn btn-ghost btn-sm" onclick="hideBanner()">나중에</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="filter-row">
+    <input type="text" id="search" placeholder="상품명 검색" oninput="render()">
+    <select id="fSt" onchange="render()">
+      <option value="">전체 상태</option>
+      <option>대기중</option>
+      <option>리뷰작성완료</option>
+      <option>페이백완료</option>
+      <option>반품</option>
+      <option>반품완료</option>
+    </select>
+  </div>
+
+  <div class="tbox">
+    <div class="tscroll">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>신청일</th><th>상품명</th><th>상품링크</th><th>금액</th>
+            <th>결제수단</th><th>진행링크</th><th>리뷰가이드</th><th>리뷰작성일</th>
+            <th>페이백금액</th><th>페이백날짜</th><th>상태</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 추가/수정 모달 -->
+<div class="overlay" id="formOverlay">
+  <div class="modal">
+    <h2 id="formTitle">체험단 추가</h2>
+    <div class="r2">
+      <div class="field"><label>신청일</label><input type="date" id="f_date"></div>
+      <div class="field"><label>상태</label>
+        <select id="f_status">
+          <option>대기중</option>
+          <option>리뷰작성완료</option>
+          <option>페이백완료</option>
+          <option>반품</option>
+          <option>반품완료</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>상품명 *</label><input type="text" id="f_name" placeholder="예: 제주 녹차 추출 세럼 50ml"></div>
+    <div class="field"><label>상품링크</label><input type="url" id="f_product_link" placeholder="https://..."></div>
+    <div class="r2">
+      <div class="field"><label>금액 (원)</label><input type="number" id="f_price" placeholder="29800"></div>
+      <div class="field"><label>결제수단</label>
+        <select id="f_pay"><option>쿠페이</option><option>신용카드</option><option>체크카드</option><option>네이버페이</option><option>카카오페이</option><option>무통장입금</option><option>기타</option></select>
+      </div>
+    </div>
+    <div class="field"><label>진행링크 (체험단 공고)</label><input type="url" id="f_link" placeholder="https://..."></div>
+    <div class="field"><label>리뷰가이드</label><textarea id="f_guide" placeholder="필수 키워드, 주의사항 등"></textarea></div>
+    <div class="r2">
+      <div class="field"><label>리뷰작성일</label><input type="date" id="f_review_date"></div>
+      <div class="field"><label>페이백금액 (원)</label><input type="number" id="f_payback" placeholder="29800"></div>
+    </div>
+    <div class="field"><label>페이백 날짜</label><input type="date" id="f_payback_date"></div>
+    <div class="mfoot">
+      <button class="btn btn-ghost btn-sm" onclick="closeForm()">취소</button>
+      <button class="btn btn-primary btn-sm" onclick="saveItem()">저장하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 가이드 모달 -->
+<div class="overlay" id="guideOverlay">
+  <div class="modal">
+    <h2>🔗 구글 시트 연동 방법</h2>
+    <ol class="steps">
+      <li><div class="st"><strong>구글 시트 새로 만들기</strong><br>sheets.google.com → 빈 스프레드시트 생성</div></li>
+      <li><div class="st"><strong>Apps Script 열기</strong><br>상단 메뉴 → 확장 프로그램 → Apps Script</div></li>
+      <li>
+        <div class="st">
+          <strong>아래 코드 전체 붙여넣기</strong> (기존 내용 삭제 후 저장)
+          <div class="codebox" id="codeBox"></div>
+          <button class="btn btn-sm" style="margin-top:10px" onclick="copyCode()">📋 코드 복사</button>
+        </div>
+      </li>
+      <li><div class="st"><strong>웹앱으로 배포</strong><br>[배포] → [새 배포] → 종류: <strong>웹 앱</strong><br>실행 계정: <strong>나</strong> / 액세스: <strong>모든 사용자</strong> → 배포</div></li>
+      <li>
+        <div class="st">
+          <strong>배포 URL 입력 후 연결</strong>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+            <input type="url" id="guideUrl" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1;min-width:200px;padding:10px 13px;border:1px solid var(--border2);border-radius:var(--radius-sm);font-size:13px;font-family:inherit;background:var(--surface2);color:var(--text);outline:none">
+            <button class="btn btn-primary btn-sm" onclick="connectUrl(document.getElementById('guideUrl').value,true)">연결</button>
+          </div>
+        </div>
+      </li>
+    </ol>
+    <div class="mfoot"><button class="btn btn-ghost btn-sm" onclick="closeGuide()">닫기</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const GS=`const SH='체험단';
+function doGet(e){return run(e)}
+function doPost(e){return run(e)}
+function run(e){
+  const ss=SpreadsheetApp.getActiveSpreadsheet();
+  let s=ss.getSheetByName(SH);
+  if(!s){s=ss.insertSheet(SH);s.appendRow(['ID','신청일','상품명','상품링크','금액','결제수단','진행링크','리뷰가이드','리뷰작성일','페이백금액','페이백날짜','상태','등록일시']);s.setFrozenRows(1);}
+  const a=e.parameter.action||'';
+  let b={};try{b=e.postData?JSON.parse(e.postData.contents):{}}catch(x){}
+  let r;
+  try{
+    if(a==='getAll')r=all(s);
+    else if(a==='add')r=add(s,b);
+    else if(a==='update')r=upd(s,b);
+    else if(a==='delete')r=del(s,b.id);
+    else r={ok:false};
+  }catch(err){r={ok:false,msg:err.toString()}}
+  return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
+}
+function all(s){const v=s.getDataRange().getValues();if(v.length<=1)return{ok:true,data:[]};const h=v[0];return{ok:true,data:v.slice(1).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]])))}}
+function add(s,d){const id=Date.now().toString();s.appendRow([id,d.date||'',d.name||'',d.product_link||'',d.price||'',d.pay||'',d.link||'',d.guide||'',d.review_date||'',d.payback||'',d.payback_date||'',d.status||'대기중',new Date().toLocaleString('ko-KR')]);return{ok:true,id}}
+function upd(s,d){const v=s.getDataRange().getValues();for(let i=1;i<v.length;i++){if(String(v[i][0])===String(d.id)){s.getRange(i+1,1,1,13).setValues([[d.id,d.date||'',d.name||'',d.product_link||'',d.price||'',d.pay||'',d.link||'',d.guide||'',d.review_date||'',d.payback||'',d.payback_date||'',d.status||'대기중',v[i][12]]]);return{ok:true};}}return{ok:false}}
+function del(s,id){const v=s.getDataRange().getValues();for(let i=1;i<v.length;i++){if(String(v[i][0])===String(id)){s.deleteRow(i+1);return{ok:true};}}return{ok:false}}`;
+
+document.getElementById('codeBox').textContent=GS;
+
+let items=[], editId=null;
+let API=localStorage.getItem('exp_api_url')||'';
+const LS='exp_v3';
+const FIELDS=['date','name','product_link','price','pay','link','guide','review_date','payback','payback_date','status'];
+const SC={'대기중':'b-wait','리뷰작성완료':'b-review','페이백완료':'b-done','반품':'b-ret','반품완료':'b-retdone'};
+const fmt=d=>{if(!d)return'—';const p=String(d).split('-');return p.length===3?p[1]+'/'+p[2]:String(d)||'—'};
+const won=v=>{if(!v)return'—';const n=Number(v);return isNaN(n)?'—':n.toLocaleString()+'원'};
+
+window.addEventListener('DOMContentLoaded',()=>{
+  if(API){document.getElementById('banner').classList.add('hidden');loadSheets();}
+  else loadLocal();
+});
+
+function loadLocal(){try{items=JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){items=[]}setSync('off','로컬 저장');render();}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(items))}catch(e){}}
+
+async function req(p){
+  if(!API)return null;
+  try{
+    if(p.action==='getAll')return await(await fetch(API+'?action=getAll')).json();
+    return await(await fetch(API,{method:'POST',body:JSON.stringify(p),headers:{'Content-Type':'text/plain'}})).json();
+  }catch(e){return null;}
+}
+
+async function loadSheets(){
+  setSync('spin','불러오는 중...');
+  const res=await req({action:'getAll'});
+  if(res&&res.ok){
+    items=res.data.map(r=>({id:String(r['ID']),date:r['신청일']||'',name:r['상품명']||'',product_link:r['상품링크']||'',price:r['금액']||'',pay:r['결제수단']||'',link:r['진행링크']||'',guide:r['리뷰가이드']||'',review_date:r['리뷰작성일']||'',payback:r['페이백금액']||'',payback_date:r['페이백날짜']||'',status:r['상태']||'대기중'}));
+    saveLocal();setSync('ok','구글 시트 연동됨');
+  }else{loadLocal();setSync('err','연결 실패 — 로컬 사용 중');toast('구글 시트 연결 실패. 로컬 데이터로 표시합니다.');}
+  render();
+}
+
+async function addItem(data){
+  const item={id:Date.now().toString(),...data};items.push(item);saveLocal();render();
+  if(API){setSync('spin','저장 중...');const res=await req({action:'add',...data});if(res&&res.ok){item.id=res.id;saveLocal();setSync('ok','구글 시트 연동됨');}else setSync('err','시트 저장 실패');}
+}
+async function updateItem(id,data){
+  const i=items.findIndex(x=>x.id===id);if(i<0)return;
+  items[i]={id,...data};saveLocal();render();
+  if(API){setSync('spin','저장 중...');const res=await req({action:'update',id,...data});setSync(res&&res.ok?'ok':'err',res&&res.ok?'구글 시트 연동됨':'시트 저장 실패');}
+}
+async function delItem(id){
+  if(!confirm('삭제할까요?'))return;
+  items=items.filter(x=>x.id!==id);saveLocal();render();
+  if(API){setSync('spin','삭제 중...');const res=await req({action:'delete',id});setSync(res&&res.ok?'ok':'err',res&&res.ok?'구글 시트 연동됨':'시트 삭제 실패');}
+}
+
+function renderStats(){
+  const t=items.length;
+  const rv=items.filter(i=>i.status==='리뷰작성완료'||i.status==='페이백완료').length;
+  const dn=items.filter(i=>i.status==='페이백완료').length;
+  const pb=items.filter(i=>i.status==='페이백완료').reduce((s,i)=>s+(Number(i.payback)||0),0);
+  document.getElementById('stats').innerHTML=[['전체',t,''],['리뷰완료',rv,''],['페이백완료',dn,''],['총 페이백',pb.toLocaleString()+'원','acc']]
+    .map(([l,v,c])=>`<div class="scard"><div class="lbl">${l}</div><div class="val ${c}">${v}</div></div>`).join('');
+}
+
+function render(){
+  renderStats();
+  const q=document.getElementById('search').value.toLowerCase();
+  const fs=document.getElementById('fSt').value;
+  const list=items.filter(it=>(!q||it.name.toLowerCase().includes(q))&&(!fs||it.status===fs));
+  const tb=document.getElementById('tbody');
+  if(!list.length){tb.innerHTML=`<tr class="empty"><td colspan="13">${items.length?'검색 결과가 없어요.':'아직 내역이 없어요. [+ 추가]를 눌러보세요.'}</td></tr>`;return;}
+  tb.innerHTML=list.map((it,n)=>`<tr>
+    <td class="c-muted" style="font-size:11px">${n+1}</td>
+    <td class="c-muted">${fmt(it.date)}</td>
+    <td class="c-name">${it.name}${it.product_link?`<br><a class="sub" href="${it.product_link}" target="_blank">상품 →</a>`:''}</td>
+    <td class="c-link">${it.product_link?`<a href="${it.product_link}" target="_blank">링크</a>`:'—'}</td>
+    <td class="c-bold">${won(it.price)}</td>
+    <td class="c-muted">${it.pay||'—'}</td>
+    <td class="c-link">${it.link?`<a href="${it.link}" target="_blank">링크</a>`:'—'}</td>
+    <td class="c-memo" title="${it.guide||''}">${it.guide||'—'}</td>
+    <td class="c-muted">${fmt(it.review_date)}</td>
+    <td class="c-acc">${won(it.payback)}</td>
+    <td class="c-muted">${fmt(it.payback_date)}</td>
+    <td><span class="badge ${SC[it.status]||'b-wait'}">${it.status||'대기중'}</span></td>
+    <td class="c-act">
+      <button class="btn btn-ghost btn-sm" onclick="openForm('${it.id}')">수정</button>
+      <button class="btn btn-del" onclick="delItem('${it.id}')">삭제</button>
+    </td>
+  </tr>`).join('');
+}
+
+function openForm(id){
+  editId=id||null;
+  const it=id?items.find(x=>x.id===id):{};
+  document.getElementById('formTitle').textContent=id?'내역 수정':'체험단 추가';
+  FIELDS.forEach(k=>{const el=document.getElementById('f_'+k);if(!el)return;el.value=(it&&it[k]!=null)?it[k]:(k==='pay'?'쿠페이':k==='status'?'대기중':'');});
+  document.getElementById('formOverlay').classList.add('on');
+  setTimeout(()=>document.getElementById('f_name').focus(),80);
+}
+function closeForm(){document.getElementById('formOverlay').classList.remove('on')}
+async function saveItem(){
+  const name=document.getElementById('f_name').value.trim();
+  if(!name){alert('상품명을 입력해주세요.');return;}
+  const data={};FIELDS.forEach(k=>{const el=document.getElementById('f_'+k);if(el)data[k]=el.value;});
+  closeForm();
+  if(editId){await updateItem(editId,data);toast('수정했어요');}
+  else{await addItem(data);toast('추가했어요');}
+}
+
+function openGuide(){document.getElementById('guideOverlay').classList.add('on')}
+function closeGuide(){document.getElementById('guideOverlay').classList.remove('on')}
+function copyCode(){
+  navigator.clipboard.writeText(GS).then(()=>toast('코드 복사됨!')).catch(()=>{
+    const t=document.createElement('textarea');t.value=GS;document.body.appendChild(t);t.select();document.execCommand('copy');document.body.removeChild(t);toast('코드 복사됨!');
+  });
+}
+function connectUrl(url,fromGuide){
+  url=(url||'').trim();
+  if(!url.startsWith('https://script.google.com')){alert('올바른 Apps Script URL을 입력해주세요.');return;}
+  API=url;localStorage.setItem('exp_api_url',url);
+  document.getElementById('banner').classList.add('hidden');
+  if(fromGuide)closeGuide();
+  toast('연결 중...');loadSheets();
+}
+function hideBanner(){document.getElementById('banner').classList.add('hidden')}
+function setSync(type,lbl){document.getElementById('dot').className='dot '+type;document.getElementById('syncLbl').textContent=lbl;}
+
+function exportCSV(){
+  const h=['신청일','상품명','상품링크','금액','결제수단','진행링크','리뷰가이드','리뷰작성일','페이백금액','페이백날짜','상태'];
+  const k=['date','name','product_link','price','pay','link','guide','review_date','payback','payback_date','status'];
+  const csv='\uFEFF'+[h,...items.map(it=>k.map(f=>`"${(it[f]||'').toString().replace(/"/g,'""')}"`))]
+    .map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='체험단_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+}
+
+let _tt;
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('on');clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove('on'),2000);}
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeForm();closeGuide();}});
+document.getElementById('formOverlay').addEventListener('click',e=>{if(e.target.id==='formOverlay')closeForm();});
+document.getElementById('guideOverlay').addEventListener('click',e=>{if(e.target.id==='guideOverlay')closeGuide();});
+</script>
+</body>
+</html>
